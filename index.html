@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة مخزون المختبر | Lab Inventory System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0d1b2a; --slate:#415a77; --mist:#778da9;
+  --paper:#f4f6f9; --card:#ffffff; --line:#e2e8f0;
+  --teal:#0f766e; --teal-soft:#ccfbf1; --teal-deep:#134e4a;
+  --amber:#b45309; --amber-soft:#fef3c7;
+  --red:#b91c1c; --red-soft:#fee2e2;
+  --green:#15803d; --green-soft:#dcfce7;
+  --shadow:0 1px 3px rgba(13,27,42,.06),0 8px 24px rgba(13,27,42,.05);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'IBM Plex Sans Arabic',sans-serif;
+  background:var(--paper);color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+body.en{direction:ltr}
+body.en[dir]{direction:ltr}
+.num,.code{font-family:'Sora',sans-serif;font-variant-numeric:tabular-nums}
+
+/* ===== Login ===== */
+#login{
+  position:fixed;inset:0;z-index:50;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(900px 500px at 80% -10%,rgba(15,118,110,.18),transparent),
+    radial-gradient(700px 600px at -10% 110%,rgba(65,90,119,.20),transparent),
+    #0d1b2a;
+}
+.login-card{
+  width:min(420px,92vw);background:var(--card);
+  border-radius:20px;padding:42px 38px;box-shadow:0 30px 80px rgba(0,0,0,.4);
+}
+.brandmark{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.logo-dot{
+  width:46px;height:46px;border-radius:13px;flex:none;
+  background:linear-gradient(140deg,var(--teal),var(--teal-deep));
+  display:grid;place-items:center;color:#fff;
+}
+.logo-dot svg{width:24px;height:24px}
+.brand-txt h1{font-size:1.05rem;line-height:1.3;font-weight:700}
+.brand-txt p{font-size:.78rem;color:var(--mist);font-weight:400}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:.82rem;font-weight:500;margin-bottom:7px;color:var(--slate)}
+.field input{
+  width:100%;padding:13px 15px;border:1.5px solid var(--line);
+  border-radius:11px;font-family:inherit;font-size:.92rem;background:#fafbfc;
+  transition:.15s;
+}
+.field input:focus{outline:none;border-color:var(--teal);background:#fff;box-shadow:0 0 0 4px var(--teal-soft)}
+.btn-primary{
+  width:100%;padding:14px;border:none;border-radius:11px;cursor:pointer;
+  background:linear-gradient(140deg,var(--teal),var(--teal-deep));
+  color:#fff;font-family:inherit;font-size:.95rem;font-weight:600;
+  transition:.15s;margin-top:6px;
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(15,118,110,.35)}
+.login-foot{margin-top:22px;text-align:center;font-size:.74rem;color:var(--mist)}
+.lang-pill{
+  display:inline-flex;gap:2px;background:#f1f5f9;border-radius:9px;padding:3px;margin-bottom:24px;
+}
+.lang-pill button{
+  border:none;background:none;padding:6px 14px;border-radius:7px;cursor:pointer;
+  font-family:inherit;font-size:.8rem;font-weight:600;color:var(--mist);transition:.15s;
+}
+.lang-pill button.on{background:#fff;color:var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* ===== App shell ===== */
+#app{display:none;min-height:100vh}
+#app.show{display:flex}
+.sidebar{
+  width:248px;flex:none;background:var(--ink);color:#cbd5e1;
+  display:flex;flex-direction:column;padding:22px 16px;
+  position:sticky;top:0;height:100vh;
+}
+.side-brand{display:flex;align-items:center;gap:11px;padding:6px 8px 22px}
+.side-brand .logo-dot{width:38px;height:38px;border-radius:11px}
+.side-brand .logo-dot svg{width:20px;height:20px}
+.side-brand h2{font-size:.9rem;color:#fff;font-weight:600;line-height:1.3}
+.side-brand p{font-size:.68rem;color:var(--mist)}
+.nav-group{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em;
+  color:#64748b;padding:14px 10px 6px;font-weight:600}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;
+  cursor:pointer;font-size:.86rem;font-weight:500;color:#cbd5e1;transition:.13s;margin-bottom:2px;
+}
+.nav-item svg{width:18px;height:18px;flex:none;opacity:.85}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:var(--teal);color:#fff}
+.nav-item.active svg{opacity:1}
+.nav-badge{margin-inline-start:auto;background:var(--red);color:#fff;font-size:.66rem;
+  font-weight:700;padding:1px 7px;border-radius:20px;font-family:'Sora'}
+.side-foot{margin-top:auto;padding:14px 10px 4px;border-top:1px solid rgba(255,255,255,.08)}
+.side-user{display:flex;align-items:center;gap:10px;font-size:.8rem}
+.avatar{width:34px;height:34px;border-radius:9px;background:var(--teal);
+  display:grid;place-items:center;color:#fff;font-weight:600;font-size:.82rem}
+.side-user .uname{color:#fff;font-weight:500}
+.side-user .urole{color:var(--mist);font-size:.7rem}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  background:var(--card);border-bottom:1px solid var(--line);
+  padding:16px 30px;display:flex;align-items:center;gap:18px;
+  position:sticky;top:0;z-index:10;
+}
+.topbar h1{font-size:1.12rem;font-weight:700}
+.topbar .sub{font-size:.78rem;color:var(--mist);font-weight:400}
+.top-actions{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+.lang-toggle{
+  display:inline-flex;gap:2px;background:#f1f5f9;border-radius:9px;padding:3px;
+}
+.lang-toggle button{border:none;background:none;padding:6px 12px;border-radius:7px;cursor:pointer;
+  font-family:inherit;font-size:.76rem;font-weight:600;color:var(--mist)}
+.lang-toggle button.on{background:#fff;color:var(--teal);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bell{position:relative;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);
+  background:#fff;cursor:pointer;display:grid;place-items:center}
+.bell svg{width:19px;height:19px;color:var(--slate)}
+.bell .dot{position:absolute;top:7px;inset-inline-end:8px;width:8px;height:8px;
+  border-radius:50%;background:var(--red);border:2px solid #fff}
+
+.view{padding:28px 30px;display:none;animation:fade .3s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== Cards / KPIs ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px}
+.kpi{
+  background:var(--card);border:1px solid var(--line);border-radius:15px;
+  padding:18px 19px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+}
+.kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px}
+.kpi.k-total::before{background:var(--teal)}
+.kpi.k-low::before{background:var(--amber)}
+.kpi.k-crit::before{background:var(--red)}
+.kpi.k-order::before{background:var(--slate)}
+.kpi.k-inbound::before{background:var(--teal)}
+.kpi .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;margin-bottom:14px}
+.kpi .ico svg{width:20px;height:20px}
+.k-total .ico{background:var(--teal-soft);color:var(--teal-deep)}
+.k-low .ico{background:var(--amber-soft);color:var(--amber)}
+.k-crit .ico{background:var(--red-soft);color:var(--red)}
+.k-order .ico{background:#e2e8f0;color:var(--slate)}
+.k-inbound .ico{background:var(--teal-soft);color:var(--teal-deep)}
+.kpi.k-inbound{transition:.15s}
+.kpi.k-inbound:hover{border-color:var(--teal);box-shadow:0 4px 16px rgba(15,118,110,.18);transform:translateY(-2px)}
+.kpi .val{font-family:'Sora';font-size:2rem;font-weight:700;line-height:1}
+.kpi .lbl{font-size:.82rem;color:var(--mist);margin-top:6px;font-weight:500}
+.kpi .trend{font-size:.72rem;margin-top:8px;font-weight:600}
+.trend.up{color:var(--red)}.trend.flat{color:var(--mist)}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;
+  box-shadow:var(--shadow);margin-bottom:20px}
+.panel-head{padding:16px 20px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px}
+.panel-head h3{font-size:.98rem;font-weight:600}
+.panel-head .hint{font-size:.74rem;color:var(--mist);font-weight:400}
+.panel-head .spacer{margin-inline-start:auto}
+.two-col{display:grid;grid-template-columns:1.55fr 1fr;gap:20px}
+
+/* ===== Table ===== */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+thead th{
+  text-align:start;padding:11px 14px;background:#f8fafc;color:var(--slate);
+  font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.03em;
+  border-bottom:1px solid var(--line);white-space:nowrap;
+}
+tbody td{padding:12px 14px;border-bottom:1px solid #eef2f6;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+.code{font-size:.76rem;color:var(--mist);font-weight:500}
+.item-name{font-weight:500;color:var(--ink)}
+.cov-bar{width:74px;height:7px;border-radius:20px;background:#eef2f6;overflow:hidden;display:inline-block;vertical-align:middle}
+.cov-bar i{display:block;height:100%;border-radius:20px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;
+  padding:3px 9px;border-radius:20px;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%}
+.b-ok{background:var(--green-soft);color:var(--green)}
+.b-ok::before{background:var(--green)}
+.b-low{background:var(--amber-soft);color:var(--amber)}
+.b-low::before{background:var(--amber)}
+.b-crit{background:var(--red-soft);color:var(--red)}
+.b-crit::before{background:var(--red)}
+.qty-pill{font-family:'Sora';font-weight:600;font-size:.82rem}
+
+/* filters */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.search-box{position:relative;flex:1;min-width:200px}
+.search-box svg{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);
+  width:16px;height:16px;color:var(--mist)}
+.search-box input{width:100%;padding:10px 12px;padding-inline-start:36px;
+  border:1.5px solid var(--line);border-radius:10px;font-family:inherit;font-size:.86rem;background:#fafbfc}
+.search-box input:focus{outline:none;border-color:var(--teal);background:#fff}
+.chip{padding:8px 14px;border:1.5px solid var(--line);background:#fff;border-radius:9px;
+  cursor:pointer;font-family:inherit;font-size:.8rem;font-weight:500;color:var(--slate);transition:.13s}
+.chip:hover{border-color:var(--teal)}
+.chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* ===== Quick update ===== */
+.qu-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.qu-card{padding:20px}
+.fld{margin-bottom:15px}
+.fld label{display:block;font-size:.8rem;font-weight:500;color:var(--slate);margin-bottom:7px}
+.fld select,.fld input{width:100%;padding:11px 13px;border:1.5px solid var(--line);
+  border-radius:10px;font-family:inherit;font-size:.88rem;background:#fafbfc}
+.fld select:focus,.fld input:focus{outline:none;border-color:var(--teal);background:#fff}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:10px;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+  cursor:pointer;font-family:inherit;font-weight:600;font-size:.84rem;color:var(--slate);transition:.13s}
+.seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.result-strip{
+  display:flex;align-items:center;gap:0;margin-top:8px;
+  background:#f8fafc;border:1px dashed var(--line);border-radius:12px;overflow:hidden;
+}
+.result-strip .cell{flex:1;padding:16px;text-align:center}
+.result-strip .cell + .cell{border-inline-start:1px solid var(--line)}
+.result-strip .rl{font-size:.72rem;color:var(--mist);font-weight:500;margin-bottom:5px}
+.result-strip .rv{font-family:'Sora';font-size:1.5rem;font-weight:700}
+.result-strip .rv.new{color:var(--teal)}
+.result-strip .rv.add{color:var(--green)}
+.toast{
+  position:fixed;bottom:26px;inset-inline-end:26px;z-index:60;
+  background:var(--ink);color:#fff;padding:14px 20px;border-radius:12px;
+  font-size:.86rem;font-weight:500;box-shadow:0 12px 32px rgba(0,0,0,.3);
+  display:flex;align-items:center;gap:10px;transform:translateY(120%);transition:.35s cubic-bezier(.2,.8,.2,1);
+}
+.toast.show{transform:none}
+.toast svg{width:18px;height:18px;color:#4ade80}
+
+/* ===== Requests ===== */
+.req-form{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;align-items:end}
+.btn-add{padding:11px 18px;border:none;border-radius:10px;background:var(--teal);color:#fff;
+  font-family:inherit;font-weight:600;font-size:.86rem;cursor:pointer;white-space:nowrap}
+.btn-add:hover{background:var(--teal-deep)}
+.btn-use{padding:7px 13px;border:1.5px solid var(--teal);background:#fff;color:var(--teal);
+  border-radius:8px;cursor:pointer;font-family:inherit;font-weight:600;font-size:.76rem;
+  white-space:nowrap;transition:.13s}
+.btn-use:hover{background:var(--teal);color:#fff}
+.btn-use:disabled{border-color:var(--line);color:var(--mist);cursor:not-allowed;background:#f8fafc}
+.btn-use:disabled:hover{background:#f8fafc;color:var(--mist)}
+/* nav arrows */
+.nav-arrows{display:inline-flex;gap:4px;margin-inline-end:6px}
+.nav-arrows button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);
+  background:#fff;cursor:pointer;display:grid;place-items:center;transition:.13s}
+.nav-arrows button:hover:not(:disabled){border-color:var(--teal);background:var(--teal-soft)}
+.nav-arrows button:disabled{opacity:.4;cursor:not-allowed}
+.nav-arrows svg{width:17px;height:17px;color:var(--slate)}
+/* modal */
+.modal-bg{position:fixed;inset:0;z-index:70;background:rgba(13,27,42,.55);
+  display:none;align-items:center;justify-content:center;padding:20px}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:18px;width:min(440px,94vw);
+  box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden;animation:fade .25s ease}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px}
+.modal-head h3{font-size:1rem;font-weight:700}
+.modal-head .x{margin-inline-start:auto;width:32px;height:32px;border-radius:8px;
+  border:none;background:#f1f5f9;cursor:pointer;font-size:1.1rem;color:var(--slate)}
+.modal-body{padding:20px 22px}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px}
+.modal-foot button{flex:1;padding:12px;border-radius:10px;font-family:inherit;
+  font-weight:600;font-size:.88rem;cursor:pointer;border:none}
+.btn-ghost{background:#f1f5f9;color:var(--slate)}
+.btn-go{background:var(--teal);color:#fff}
+.btn-go:hover{background:var(--teal-deep)}
+.cam-box{width:100%;background:#0d1b2a;border-radius:12px;aspect-ratio:4/3;
+  display:grid;place-items:center;overflow:hidden;position:relative;margin-bottom:8px}
+.cam-box video{width:100%;height:100%;object-fit:cover}
+.cam-hint{font-size:.78rem;color:var(--mist);text-align:center;padding:8px}
+.scan-frame{position:absolute;inset:18% 14%;border:2px solid var(--teal);
+  border-radius:10px;box-shadow:0 0 0 999px rgba(13,27,42,.35)}
+.st-pending{background:var(--amber-soft);color:var(--amber)}
+.st-pending::before{background:var(--amber)}
+.st-approved{background:var(--green-soft);color:var(--green)}
+.st-approved::before{background:var(--green)}
+.st-ordered{background:#e0e7ff;color:#4338ca}
+.st-ordered::before{background:#4338ca}
+
+/* ===== Notifications ===== */
+.notif{display:flex;gap:14px;padding:15px 20px;border-bottom:1px solid #eef2f6;align-items:flex-start}
+.notif:last-child{border-bottom:none}
+.notif .nico{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center}
+.notif .nico svg{width:18px;height:18px}
+.n-crit .nico{background:var(--red-soft);color:var(--red)}
+.n-warn .nico{background:var(--amber-soft);color:var(--amber)}
+.n-info .nico{background:var(--teal-soft);color:var(--teal-deep)}
+.notif .ntxt{flex:1}
+.notif .ntitle{font-weight:600;font-size:.88rem;margin-bottom:2px}
+.notif .ndesc{font-size:.79rem;color:var(--mist)}
+.notif .ntime{font-size:.72rem;color:var(--mist);white-space:nowrap;font-family:'Sora'}
+
+.empty{padding:40px;text-align:center;color:var(--mist);font-size:.86rem}
+.foot-note{font-size:.72rem;color:var(--mist);text-align:center;padding:18px}
+
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .two-col,.qu-grid{grid-template-columns:1fr}
+  .req-form{grid-template-columns:1fr 1fr}
+  .sidebar{display:none}
+}
+</style>
+</head>
+<body class="ar" dir="rtl">
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <div class="login-card">
+    <div class="lang-pill">
+      <button class="on" onclick="setLang('ar')" id="lp-ar">عربي</button>
+      <button onclick="setLang('en')" id="lp-en">English</button>
+    </div>
+    <div class="brandmark">
+      <div class="logo-dot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6.5L5.5 18a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 9.5V3"/><path d="M7.5 14h9"/></svg>
+      </div>
+      <div class="brand-txt">
+        <h1 data-ar="نظام إدارة مخزون المختبر" data-en="Lab Inventory System">نظام إدارة مخزون المختبر</h1>
+        <p data-ar="مستشفى الحبيب — قسم المختبر" data-en="Al Habib Hospital — Laboratory">مستشفى الحبيب — قسم المختبر</p>
+      </div>
+    </div>
+    <div class="field">
+      <label data-ar="اسم المستخدم" data-en="Username">اسم المستخدم</label>
+      <input type="text" id="u" value="narjes.lab" autocomplete="off">
+    </div>
+    <div class="field">
+      <label data-ar="كلمة المرور" data-en="Password">كلمة المرور</label>
+      <input type="password" id="p" value="••••••••">
+    </div>
+    <button class="btn-primary" onclick="doLogin()" data-ar="تسجيل الدخول" data-en="Login">تسجيل الدخول</button>
+    <div class="login-foot" data-ar="نموذج تجريبي — اضغط تسجيل الدخول للمتابعة" data-en="Demo prototype — click Login to continue">نموذج تجريبي — اضغط تسجيل الدخول للمتابعة</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app">
+  <!-- sidebar -->
+  <aside class="sidebar">
+    <div class="side-brand">
+      <div class="logo-dot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6.5L5.5 18a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 9.5V3"/><path d="M7.5 14h9"/></svg>
+      </div>
+      <div>
+        <h2 data-ar="مخزون المختبر" data-en="Lab Inventory">مخزون المختبر</h2>
+        <p data-ar="Alinity / Architect" data-en="Alinity / Architect">Alinity / Architect</p>
+      </div>
+    </div>
+    <div class="nav-group" data-ar="الرئيسية" data-en="Main">الرئيسية</div>
+    <div class="nav-item active" onclick="go('dash',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span data-ar="لوحة التحكم" data-en="Dashboard">لوحة التحكم</span>
+    </div>
+    <div class="nav-item" onclick="go('inv',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+      <span data-ar="قائمة المخزون" data-en="Inventory">قائمة المخزون</span>
+    </div>
+    <div class="nav-item" onclick="go('quick',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      <span data-ar="تحديث سريع" data-en="Quick Update">تحديث سريع</span>
+    </div>
+    <div class="nav-group" data-ar="الطلبات" data-en="Procurement">الطلبات</div>
+    <div class="nav-item" onclick="go('req',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1z"/><rect x="4" y="5" width="16" height="17" rx="2"/><path d="M9 12h6M9 16h6"/></svg>
+      <span data-ar="طلب مواد" data-en="Supply Requests">طلب مواد</span>
+    </div>
+    <div class="nav-item" onclick="go('inbound',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m7.5 4.2 9 5.2M3.3 7l8.7 5 8.7-5M12 22V12"/></svg>
+      <span data-ar="الإرسال الخارجي" data-en="Inbound Shipments">الإرسال الخارجي</span>
+    </div>
+    <div class="nav-item" onclick="go('notif',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+      <span data-ar="التنبيهات" data-en="Notifications">التنبيهات</span>
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-group" data-ar="الإدارة" data-en="Management">الإدارة</div>
+    <div class="nav-item" onclick="go('reports',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-5 4 3 5-7"/></svg>
+      <span data-ar="تقارير المدراء" data-en="Manager Reports">تقارير المدراء</span>
+    </div>
+    <div class="side-foot">
+      <div class="side-user">
+        <div class="avatar">ن</div>
+        <div>
+          <div class="uname">Narjes A.</div>
+          <div class="urole" data-ar="مشرفة المختبر" data-en="Lab Supervisor">مشرفة المختبر</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- main -->
+  <div class="main">
+    <header class="topbar">
+      <div class="nav-arrows">
+        <button id="nav-back" onclick="navBack()" title="رجوع">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button id="nav-fwd" onclick="navFwd()" title="تقدّم">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div>
+        <h1 id="page-title" data-ar="لوحة التحكم" data-en="Dashboard">لوحة التحكم</h1>
+        <div class="sub" id="page-sub" data-ar="نظرة عامة على مخزون كواشف المختبر" data-en="Overview of laboratory reagent inventory">نظرة عامة على مخزون كواشف المختبر</div>
+      </div>
+      <div class="top-actions">
+        <div class="lang-toggle">
+          <button class="on" onclick="setLang('ar')" id="tt-ar">عربي</button>
+          <button onclick="setLang('en')" id="tt-en">EN</button>
+        </div>
+        <div class="bell" onclick="go('notif',document.querySelectorAll('.nav-item')[4])">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="dot"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== DASHBOARD ===== -->
+    <section class="view active" id="v-dash">
+      <div class="kpi-grid">
+        <div class="kpi k-total">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg></div>
+          <div class="val" id="kpi-total">36</div>
+          <div class="lbl" data-ar="إجمالي الأصناف" data-en="Total Items">إجمالي الأصناف</div>
+          <div class="trend flat" data-ar="عبر 4 فئات" data-en="across 4 categories">عبر 4 فئات</div>
+        </div>
+        <div class="kpi k-low">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+          <div class="val" id="kpi-low">0</div>
+          <div class="lbl" data-ar="مخزون منخفض" data-en="Low Stock">مخزون منخفض</div>
+          <div class="trend up" data-ar="تغطية أقل من 45 يوم" data-en="coverage under 45 days">تغطية أقل من 45 يوم</div>
+        </div>
+        <div class="kpi k-crit">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div>
+          <div class="val" id="kpi-crit">0</div>
+          <div class="lbl" data-ar="حرج / تحت الحد الأدنى" data-en="Critical / Below Min">حرج / تحت الحد الأدنى</div>
+          <div class="trend up" data-ar="يتطلب طلب فوري" data-en="needs urgent order">يتطلب طلب فوري</div>
+        </div>
+        <div class="kpi k-order">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M9 12h6M9 16h6M9 2v6M15 2v6"/></svg></div>
+          <div class="val" id="kpi-order">0</div>
+          <div class="lbl" data-ar="عبوات مطلوبة (3 شهور)" data-en="Kits to Order (3-mo)">عبوات مطلوبة (3 شهور)</div>
+          <div class="trend flat" data-ar="حسب الاستهلاك المتوقع" data-en="based on projected usage">حسب الاستهلاك المتوقع</div>
+        </div>
+        <div class="kpi k-inbound" onclick="go('inbound',document.querySelectorAll('.nav-item')[4])" style="cursor:pointer">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m7.5 4.2 9 5.2M3.3 7l8.7 5 8.7-5M12 22V12"/></svg></div>
+          <div class="val" id="kpi-inbound">0</div>
+          <div class="lbl" data-ar="الإرسال الخارجي" data-en="Inbound Shipments">الإرسال الخارجي</div>
+          <div class="trend flat" data-ar="اضغط لتسجيل إرسالية واردة ←" data-en="tap to log an inbound shipment →">اضغط لتسجيل إرسالية واردة ←</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h3 data-ar="الأصناف الأكثر إلحاحاً" data-en="Most Urgent Items">الأصناف الأكثر إلحاحاً</h3>
+            <span class="hint" data-ar="مرتبة حسب أيام التغطية" data-en="sorted by coverage days">مرتبة حسب أيام التغطية</span>
+            <div class="spacer"></div>
+            <button class="chip" onclick="go('inv',document.querySelectorAll('.nav-item')[1])" data-ar="عرض الكل" data-en="View all">عرض الكل</button>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th data-ar="الصنف" data-en="Item">الصنف</th>
+                <th data-ar="متوفر" data-en="In Stock">متوفر</th>
+                <th data-ar="التغطية" data-en="Coverage">التغطية</th>
+                <th data-ar="الحالة" data-en="Status">الحالة</th>
+              </tr></thead>
+              <tbody id="urgent-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3 data-ar="توزيع المخزون" data-en="Stock Health">توزيع المخزون</h3>
+          </div>
+          <div style="padding:22px 20px">
+            <div id="health-bars"></div>
+          </div>
+          <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:none">
+            <h3 data-ar="نشاط حديث" data-en="Recent Activity">نشاط حديث</h3>
+          </div>
+          <div id="activity-feed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== INVENTORY ===== -->
+    <section class="view" id="v-inv">
+      <div class="panel">
+        <div class="panel-head">
+          <div class="toolbar" style="flex:1">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <input type="text" id="inv-search" oninput="renderInv()" data-ar-ph="ابحث بالاسم أو رمز الصنف..." data-en-ph="Search by name or item code..." placeholder="ابحث بالاسم أو رمز الصنف...">
+            </div>
+            <button class="chip on" data-f="all" onclick="setFilter(this)" data-ar="الكل" data-en="All">الكل</button>
+            <button class="chip" data-f="crit" onclick="setFilter(this)" data-ar="حرج" data-en="Critical">حرج</button>
+            <button class="chip" data-f="low" onclick="setFilter(this)" data-ar="منخفض" data-en="Low">منخفض</button>
+            <button class="chip" data-f="ok" onclick="setFilter(this)" data-ar="متوفر" data-en="Available">متوفر</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th data-ar="رمز الصنف" data-en="Item Code">رمز الصنف</th>
+              <th data-ar="الوصف" data-en="Description">الوصف</th>
+              <th data-ar="التخزين" data-en="Storage">التخزين</th>
+              <th data-ar="عبوات متوفرة" data-en="Kits in Stock">عبوات متوفرة</th>
+              <th data-ar="استهلاك شهري" data-en="Monthly Use">استهلاك شهري</th>
+              <th data-ar="التغطية" data-en="Coverage">التغطية</th>
+              <th data-ar="طلب 3 شهور" data-en="3-mo Order">طلب 3 شهور</th>
+              <th data-ar="الحالة" data-en="Status">الحالة</th>
+              <th data-ar="إجراء" data-en="Action">إجراء</th>
+            </tr></thead>
+            <tbody id="inv-body"></tbody>
+          </table>
+        </div>
+        <div class="foot-note" id="inv-count"></div>
+      </div>
+    </section>
+
+    <!-- ===== QUICK UPDATE ===== -->
+    <section class="view" id="v-quick">
+      <div class="qu-grid">
+        <div class="panel qu-card">
+          <h3 style="margin-bottom:4px;font-size:1rem" data-ar="تحديث سريع للمخزون" data-en="Quick Stock Update">تحديث سريع للمخزون</h3>
+          <p style="font-size:.8rem;color:var(--mist);margin-bottom:18px" data-ar="عند استلام أو صرف عبوات، حدّث الكمية مباشرة." data-en="When kits are received or used, update the count here.">عند استلام أو صرف عبوات، حدّث الكمية مباشرة.</p>
+          <div class="fld">
+            <label data-ar="اختر الصنف" data-en="Select Item">اختر الصنف</label>
+            <select id="qu-item" onchange="quSync()"></select>
+          </div>
+          <div class="fld">
+            <label data-ar="أو أدخل رمز الصنف" data-en="Or enter item code">أو أدخل رمز الصنف</label>
+            <div style="display:flex;gap:8px">
+              <input type="text" id="qu-codein" oninput="quFindByCode()" data-ar-ph="مثال: 7P65.30" data-en-ph="e.g. 7P65.30" placeholder="مثال: 7P65.30" style="flex:1">
+              <button type="button" onclick="openScanner('qu')" style="padding:0 14px;border:1.5px solid var(--teal);background:var(--teal-soft);border-radius:10px;cursor:pointer" title="مسح باركود">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0f766e" stroke-width="2"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="fld">
+            <label data-ar="نوع العملية" data-en="Action">نوع العملية</label>
+            <div class="seg">
+              <button class="on" id="qu-add" onclick="quMode('add')" data-ar="إضافة عبوات" data-en="Add Kits">إضافة عبوات</button>
+              <button id="qu-rem" onclick="quMode('rem')" data-ar="صرف عبوات" data-en="Use Kits">صرف عبوات</button>
+            </div>
+          </div>
+          <div class="fld">
+            <label data-ar="الكمية" data-en="Quantity">الكمية</label>
+            <input type="number" id="qu-qty" value="2" min="1">
+          </div>
+          <button class="btn-primary" onclick="quSave()" data-ar="حفظ التغييرات" data-en="Save Changes">حفظ التغييرات</button>
+        </div>
+
+        <div class="panel qu-card">
+          <h3 style="margin-bottom:14px;font-size:1rem" data-ar="معاينة النتيجة" data-en="Result Preview">معاينة النتيجة</h3>
+          <div style="font-size:.84rem;font-weight:600;margin-bottom:4px" id="qu-name">—</div>
+          <div class="code" id="qu-code" style="margin-bottom:16px">—</div>
+          <div class="result-strip">
+            <div class="cell"><div class="rl" data-ar="الكمية السابقة" data-en="Previous">الكمية السابقة</div><div class="rv" id="qu-prev">—</div></div>
+            <div class="cell"><div class="rl" id="qu-chlbl" data-ar="المضاف" data-en="Added">المضاف</div><div class="rv add" id="qu-change">—</div></div>
+            <div class="cell"><div class="rl" data-ar="الكمية الجديدة" data-en="New Qty">الكمية الجديدة</div><div class="rv new" id="qu-newv">—</div></div>
+          </div>
+          <div style="margin-top:18px;padding:14px;background:#f8fafc;border-radius:11px">
+            <div style="font-size:.76rem;color:var(--mist);margin-bottom:6px" data-ar="التغطية المتوقعة بعد التحديث" data-en="Projected coverage after update">التغطية المتوقعة بعد التحديث</div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="cov-bar" style="width:100%;height:9px"><i id="qu-covbar" style="width:0;background:var(--teal)"></i></div>
+              <span class="num" id="qu-covdays" style="font-weight:600;font-size:.86rem">— يوم</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== REQUESTS ===== -->
+    <section class="view" id="v-req">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-ar="إنشاء طلب مواد جديد" data-en="Create Supply Request">إنشاء طلب مواد جديد</h3>
+          <span class="hint" data-ar="يُرسل إلى المشتريات والمورد" data-en="sent to procurement & supplier">يُرسل إلى المشتريات والمورد</span>
+        </div>
+        <div style="padding:20px">
+          <div class="req-form">
+            <div class="fld" style="margin:0">
+              <label data-ar="الصنف" data-en="Item">الصنف</label>
+              <select id="rq-item"></select>
+            </div>
+            <div class="fld" style="margin:0">
+              <label data-ar="الكمية المطلوبة" data-en="Requested Qty">الكمية المطلوبة</label>
+              <input type="number" id="rq-qty" value="5" min="1">
+            </div>
+            <div class="fld" style="margin:0">
+              <label data-ar="المورد" data-en="Supplier">المورد</label>
+              <select id="rq-sup">
+                <option>Abbott Diagnostics</option>
+                <option>Pfizer Saudi</option>
+                <option data-ar="مورد محلي" data-en="Local Distributor">مورد محلي</option>
+              </select>
+            </div>
+            <div class="fld" style="margin:0">
+              <label data-ar="الأولوية" data-en="Priority">الأولوية</label>
+              <select id="rq-pri">
+                <option data-ar="عادية" data-en="Normal">عادية</option>
+                <option data-ar="عاجلة" data-en="Urgent">عاجلة</option>
+              </select>
+            </div>
+            <button class="btn-add" onclick="addReq()" data-ar="+ إضافة الطلب" data-en="+ Add Request">+ إضافة الطلب</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-ar="الطلبات الحالية" data-en="Active Requests">الطلبات الحالية</h3>
+          <div class="spacer"></div>
+          <span class="hint" id="req-summary"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th data-ar="رقm الطلب" data-en="Req #">رقم الطلب</th>
+              <th data-ar="الصنف" data-en="Item">الصنف</th>
+              <th data-ar="الكمية" data-en="Qty">الكمية</th>
+              <th data-ar="المورد" data-en="Supplier">المورد</th>
+              <th data-ar="الأولوية" data-en="Priority">الأولوية</th>
+              <th data-ar="الحالة" data-en="Status">الحالة</th>
+              <th data-ar="إجراء" data-en="Action">إجراء</th>
+            </tr></thead>
+            <tbody id="req-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== INBOUND SHIPMENTS ===== -->
+    <section class="view" id="v-inbound">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-ar="تسجيل إرسالية واردة" data-en="Log Inbound Shipment">تسجيل إرسالية واردة</h3>
+          <span class="hint" data-ar="محاليل أو كواشف مرسلة من خارج المختبر" data-en="solutions or reagents sent from outside the lab">محاليل أو كواشف مرسلة من خارج المختبر</span>
+        </div>
+        <div style="padding:20px">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px">
+            <div class="fld" style="margin:0">
+              <label data-ar="الصنف / المحلول" data-en="Item / Solution">الصنف / المحلول</label>
+              <select id="ib-item"></select>
+            </div>
+            <div class="fld" style="margin:0">
+              <label data-ar="الكمية الواردة" data-en="Quantity Received">الكمية الواردة</label>
+              <div style="display:flex;gap:8px">
+                <input type="number" id="ib-qty" value="4" min="1" style="flex:1">
+                <button type="button" onclick="openScanner('ib')" style="padding:0 14px;border:1.5px solid var(--teal);background:var(--teal-soft);border-radius:10px;cursor:pointer" title="مسح باركود">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0f766e" stroke-width="2"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="fld" style="margin:0">
+              <label data-ar="المصدر / الجهة المرسِلة" data-en="Source / Sender">المصدر / الجهة المرسِلة</label>
+              <select id="ib-src">
+                <option data-ar="مستودع المستشفى المركزي" data-en="Central Hospital Store">مستودع المستشفى المركزي</option>
+                <option data-ar="فرع آخر للحبيب" data-en="Another Al Habib Branch">فرع آخر للحبيب</option>
+                <option>Abbott Diagnostics</option>
+                <option data-ar="مختبر مرجعي خارجي" data-en="External Reference Lab">مختبر مرجعي خارجي</option>
+              </select>
+            </div>
+            <div class="fld" style="margin:0">
+              <label data-ar="مكان التخزين" data-en="Storage Location">مكان التخزين</label>
+              <select id="ib-loc">
+                <option data-ar="ثلاجة الكواشف A (4-8°)" data-en="Reagent Fridge A (4-8°)">ثلاجة الكواشف A (4-8°)</option>
+                <option data-ar="ثلاجة الكواشف B (4-8°)" data-en="Reagent Fridge B (4-8°)">ثلاجة الكواشف B (4-8°)</option>
+                <option data-ar="مجمّد ضبط الجودة (-20°)" data-en="QC Freezer (-20°)">مجمّد ضبط الجودة (-20°)</option>
+                <option data-ar="رف حرارة الغرفة" data-en="Room Temp Shelf">رف حرارة الغرفة</option>
+              </select>
+            </div>
+            <div class="fld" style="margin:0">
+              <label data-ar="رقم التتبّع / الإرسالية" data-en="Tracking / Shipment No.">رقم التتبّع / الإرسالية</label>
+              <input type="text" id="ib-track" data-ar-ph="اختياري" data-en-ph="optional" placeholder="اختياري">
+            </div>
+            <div class="fld" style="margin:0;display:flex;align-items:flex-end">
+              <button class="btn-add" style="width:100%" onclick="addInbound()" data-ar="+ تسجيل الإرسالية" data-en="+ Log Shipment">+ تسجيل الإرسالية</button>
+            </div>
+          </div>
+          <div style="margin-top:14px;padding:12px 14px;background:var(--teal-soft);border-radius:10px;
+            font-size:.8rem;color:var(--teal-deep)" data-ar="عند التسجيل، تُضاف الكمية تلقائياً إلى رصيد الصنف في المخزون."
+            data-en="On logging, the quantity is automatically added to the item's stock balance.">
+            عند التسجيل، تُضاف الكمية تلقائياً إلى رصيد الصنف في المخزون.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-ar="الإرساليات الواردة" data-en="Received Shipments">الإرساليات الواردة</h3>
+          <div class="spacer"></div>
+          <span class="hint" id="ib-summary"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th data-ar="رقم" data-en="No.">رقم</th>
+              <th data-ar="الصنف" data-en="Item">الصنف</th>
+              <th data-ar="الكمية" data-en="Qty">الكمية</th>
+              <th data-ar="المصدر" data-en="Source">المصدر</th>
+              <th data-ar="مكان التخزين" data-en="Storage">مكان التخزين</th>
+              <th data-ar="رقم التتبّع" data-en="Tracking">رقم التتبّع</th>
+            </tr></thead>
+            <tbody id="ib-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== NOTIFICATIONS ===== -->
+    <section class="view" id="v-notif">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-ar="التنبيهات والإشعارات" data-en="Alerts & Notifications">التنبيهات والإشعارات</h3>
+          <div class="spacer"></div>
+          <span class="hint" data-ar="تُحدّث تلقائياً حسب مستوى المخزون" data-en="auto-generated from stock levels">تُحدّث تلقائياً حسب مستوى المخزون</span>
+        </div>
+        <div id="notif-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== REPORTS ===== -->
+    <section class="view" id="v-reports">
+      <div class="kpi-grid">
+        <div class="kpi k-total">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+          <div class="val" id="rp-cov">—</div>
+          <div class="lbl" data-ar="متوسط التغطية (يوم)" data-en="Avg Coverage (days)">متوسط التغطية (يوم)</div>
+          <div class="trend flat" data-ar="عبر كل الأصناف" data-en="across all items">عبر كل الأصناف</div>
+        </div>
+        <div class="kpi k-order">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg></div>
+          <div class="val" id="rp-kits">—</div>
+          <div class="lbl" data-ar="إجمالي عبوات الطلبية" data-en="Total Order Kits">إجمالي عبوات الطلبية</div>
+          <div class="trend flat" data-ar="للأشهر الثلاثة القادمة" data-en="for the next 3 months">للأشهر الثلاثة القادمة</div>
+        </div>
+        <div class="kpi k-low">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="val" id="rp-cost">—</div>
+          <div class="lbl" data-ar="تكلفة الطلبية المقدّرة" data-en="Estimated Order Cost">تكلفة الطلبية المقدّرة</div>
+          <div class="trend flat" data-ar="تقدير حسب متوسط سعر العبوة" data-en="based on avg kit price">تقدير حسب متوسط سعر العبوة</div>
+        </div>
+        <div class="kpi k-crit">
+          <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div>
+          <div class="val" id="rp-risk">—</div>
+          <div class="lbl" data-ar="أصناف معرّضة للنفاد" data-en="At-Risk Items">أصناف معرّضة للنفاد</div>
+          <div class="trend up" data-ar="تغطية أقل من 45 يوم" data-en="under 45 days coverage">تغطية أقل من 45 يوم</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-head">
+            <h3 data-ar="الاستهلاك الشهري — أعلى 8 أصناف" data-en="Monthly Consumption — Top 8">الاستهلاك الشهري — أعلى 8 أصناف</h3>
+            <span class="hint" data-ar="عبوات / شهر" data-en="kits / month">عبوات / شهر</span>
+          </div>
+          <div style="padding:22px 20px" id="rp-consume"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3 data-ar="توزيع الطلبية حسب الفئة" data-en="Order Split by Category">توزيع الطلبية حسب الفئة</h3>
+          </div>
+          <div style="padding:22px 20px" id="rp-category"></div>
+          <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:none">
+            <h3 data-ar="ملخص تنفيذي" data-en="Executive Summary">ملخص تنفيذي</h3>
+          </div>
+          <div style="padding:8px 20px 20px" id="rp-summary"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-ar="أمر الشراء المقترح — طلبية 3 أشهر" data-en="Suggested Purchase Order — 3-Month">أمر الشراء المقترح — طلبية 3 أشهر</h3>
+          <div class="spacer"></div>
+          <button class="chip on" onclick="toast(tr('تم تصدير التقرير (نموذج تجريبي)','Report exported (demo)'))" data-ar="تصدير PDF" data-en="Export PDF">تصدير PDF</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th data-ar="رمز الصنف" data-en="Code">رمز الصنف</th>
+              <th data-ar="الوصف" data-en="Description">الوصف</th>
+              <th data-ar="التغطية" data-en="Coverage">التغطية</th>
+              <th data-ar="الكمية المقترحة" data-en="Suggested Qty">الكمية المقترحة</th>
+              <th data-ar="الأولوية" data-en="Priority">الأولوية</th>
+            </tr></thead>
+            <tbody id="rp-po"></tbody>
+          </table>
+        </div>
+        <div class="foot-note" data-ar="هذا التقرير يُولّد آلياً من بيانات الاستهلاك — جاهز للاعتماد والإرسال للمورد" data-en="This report is auto-generated from consumption data — ready for approval and dispatch to supplier">هذا التقرير يُولّد آلياً من بيانات الاستهلاك — جاهز للاعتماد والإرسال للمورد</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<!-- ===== USE NOW MODAL ===== -->
+<div class="modal-bg" id="use-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      <h3 data-ar="استخدام عبوات" data-en="Use Kits">استخدام عبوات</h3>
+      <button class="x" onclick="closeUse()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:.9rem;font-weight:600;margin-bottom:3px" id="use-name">—</div>
+      <div class="code" id="use-code" style="margin-bottom:16px">—</div>
+      <div class="fld">
+        <label data-ar="رمز الصنف" data-en="Item Code">رمز الصنف</label>
+        <input type="text" id="use-codein" readonly style="background:#f1f5f9">
+      </div>
+      <div class="fld">
+        <label data-ar="عدد العبوات المصروفة" data-en="Kits to use">عدد العبوات المصروفة</label>
+        <input type="number" id="use-qty" value="1" min="1" oninput="useSync()">
+      </div>
+      <div style="display:flex;gap:0;background:#f8fafc;border:1px dashed var(--line);border-radius:10px;overflow:hidden">
+        <div style="flex:1;padding:12px;text-align:center">
+          <div style="font-size:.72rem;color:var(--mist);margin-bottom:4px" data-ar="المتوفر حالياً" data-en="In stock">المتوفر حالياً</div>
+          <div class="num" style="font-size:1.3rem;font-weight:700" id="use-cur">—</div>
+        </div>
+        <div style="flex:1;padding:12px;text-align:center;border-inline-start:1px solid var(--line)">
+          <div style="font-size:.72rem;color:var(--mist);margin-bottom:4px" data-ar="بعد الصرف" data-en="After use">بعد الصرف</div>
+          <div class="num" style="font-size:1.3rem;font-weight:700;color:var(--teal)" id="use-after">—</div>
+        </div>
+      </div>
+      <div id="use-warn" style="display:none;margin-top:10px;padding:9px 12px;background:var(--red-soft);
+        color:var(--red);border-radius:9px;font-size:.78rem"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeUse()" data-ar="إلغاء" data-en="Cancel">إلغاء</button>
+      <button class="btn-go" id="use-confirm" onclick="confirmUse()" data-ar="تأكيد الصرف" data-en="Confirm">تأكيد الصرف</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BARCODE SCANNER MODAL ===== -->
+<div class="modal-bg" id="scan-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2"><path d="M3 5v14M7 5v14M11 5v14M15 5v14M19 5v14"/></svg>
+      <h3 data-ar="مسح الباركود" data-en="Scan Barcode">مسح الباركود</h3>
+      <button class="x" onclick="closeScanner()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cam-box" id="cam-box">
+        <video id="cam-video" autoplay playsinline muted></video>
+        <div class="scan-frame" id="scan-frame" style="display:none"></div>
+      </div>
+      <div class="cam-hint" id="cam-hint" data-ar="جارٍ تشغيل الكاميرا..." data-en="Starting camera...">جارٍ تشغيل الكاميرا...</div>
+      <div class="fld" style="margin-top:8px">
+        <label data-ar="أو أدخل الرمز يدوياً" data-en="Or enter code manually">أو أدخل الرمز يدوياً</label>
+        <input type="text" id="scan-manual" data-ar-ph="رمز الصنف" data-en-ph="item code" placeholder="رمز الصنف">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="closeScanner()" data-ar="إلغاء" data-en="Cancel">إلغاء</button>
+      <button class="btn-go" onclick="applyScan()" data-ar="استخدام الرمز" data-en="Use Code">استخدام الرمز</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const RAW=[{"section":"Alinity Reagents","code":"4S79.20","desc":"ALINITY I NT PROBNP 200T","kit":200,"storage":"4-8 C","mc":200,"mck":1,"count":3,"cov":90,"order":1},{"section":"Alinity Reagents","code":"7P51.20","desc":"Alinity i Total β-hCG 200","kit":200,"storage":"4-8 C","mc":1000,"mck":5,"count":10,"cov":60,"order":12},{"section":"Alinity Reagents","code":"7P50.20","desc":"ALINITY I ESTRADIOL 200T","kit":200,"storage":"4-8 C","mc":230,"mck":1.2,"count":1,"cov":26,"order":4},{"section":"Alinity Reagents","code":"7P70.20","desc":"Alinity i Free T4 200","kit":200,"storage":"4-8 C","mc":700,"mck":3.5,"count":8,"cov":69,"order":7},{"section":"Alinity Reagents","code":"7P69.20","desc":"Alinity i Free T3","kit":200,"storage":"4-8 C","mc":300,"mck":1.5,"count":4,"cov":80,"order":2},{"section":"Alinity Reagents","code":"7P65.30","desc":"Alinity i Ferritin 1200","kit":1200,"storage":"4-8 C","mc":2500,"mck":2.1,"count":2,"cov":29,"order":7},{"section":"Alinity Reagents","code":"7P49.20","desc":"Alinity i FSH Reagent kit","kit":200,"storage":"4-8 C","mc":400,"mck":2,"count":5,"cov":75,"order":3},{"section":"Alinity Reagents","code":"7P91.20","desc":"Alinity i LH Reagent Kit","kit":200,"storage":"4-8 C","mc":360,"mck":1.8,"count":4,"cov":67,"order":4},{"section":"Alinity Reagents","code":"7P66.20","desc":"Alinity i Prolactin Reagent Kit 200","kit":200,"storage":"4-8 C","mc":450,"mck":2.3,"count":4,"cov":53,"order":6},{"section":"Alinity Reagents","code":"7P92.20","desc":"Alinity i Total PSA","kit":200,"storage":"4-8 C","mc":400,"mck":2,"count":4,"cov":60,"order":5},{"section":"Alinity Reagents","code":"7P48.30","desc":"Alinity i TSH 1200","kit":1200,"storage":"4-8 C","mc":2500,"mck":2.1,"count":4,"cov":58,"order":5},{"section":"Alinity Reagents","code":"8P13.24","desc":"Alinity i STAT High Sensitive Troponin-I 200","kit":200,"storage":"4-8 C","mc":250,"mck":1.3,"count":1,"cov":24,"order":5},{"section":"Alinity Reagents","code":"7P67.32","desc":"ALINITY I B12 1200T","kit":1200,"storage":"4-8 C","mc":2500,"mck":2.1,"count":2,"cov":29,"order":7},{"section":"Alinity Reagents","code":"8P45.32","desc":"Alinity i 25-OH Vitamin D 1000","kit":1000,"storage":"4-8 C","mc":2700,"mck":2.7,"count":4,"cov":44,"order":8},{"section":"Alinity Reagents","code":"4U30.30","desc":"ALINITY Albumin BCG2 3200","kit":3250,"storage":"4-8 C","mc":500,"mck":0.2,"count":1,"cov":195,"order":0},{"section":"Alinity Reagents","code":"4T83.20","desc":"Alinity c Alkaline Phosphatase 2","kit":2000,"storage":"4-8 C","mc":300,"mck":0.2,"count":1,"cov":200,"order":0},{"section":"Alinity Reagents","code":"4T84.30","desc":"Alinity c ALT 2","kit":3120,"storage":"4-8 C","mc":1800,"mck":0.6,"count":1,"cov":52,"order":2},{"section":"Alinity Reagents","code":"4T85.20","desc":"ALINITY Amylase2 640","kit":640,"storage":"4-8 C","mc":240,"mck":0.4,"count":1,"cov":80,"order":1},{"section":"Alinity Reagents","code":"4T86.30","desc":"Alinity c AST 2","kit":3120,"storage":"4-8 C","mc":1500,"mck":0.5,"count":1,"cov":62,"order":1},{"section":"Alinity Reagents","code":"4T87.20","desc":"ALINITY CALCIUM2 KIT 1560T","kit":1560,"storage":"RT","mc":650,"mck":0.4,"count":0,"cov":0,"order":2},{"section":"Alinity Reagents","code":"4T88.30","desc":"ALINITY Cholesterol2 3200","kit":3200,"storage":"4-8 C","mc":970,"mck":0.3,"count":0,"cov":0,"order":1},{"section":"Alinity Reagents","code":"8P42.20","desc":"Alinity c Creatine Kinase (CK)","kit":1200,"storage":"4-8 C","mc":200,"mck":0.2,"count":0,"cov":0,"order":1},{"section":"Alinity Bulk Solutions","code":"6P12.70","desc":"Alinity i-series Pre-Trigger Solution","kit":0,"storage":"4-8 C","mc":0,"mck":4,"count":11,"cov":83,"order":6},{"section":"Alinity Bulk Solutions","code":"1R58.40","desc":"Alinity i-series Probe Conditioning Solution","kit":0,"storage":"4-8 C","mc":0,"mck":1,"count":4,"cov":120,"order":0},{"section":"Alinity Bulk Solutions","code":"6P11.70","desc":"Alinity i-series Trigger Solution","kit":0,"storage":"RT","mc":0,"mck":7,"count":18,"cov":77,"order":12},{"section":"Alinity Bulk Solutions","code":"6P13.68","desc":"Alinity i-series Concentrated Wash Buffer","kit":0,"storage":"RT","mc":0,"mck":15,"count":30,"cov":60,"order":35},{"section":"Alinity Bulk Solutions","code":"6P14.01","desc":"Alinity i-series Reaction Vessels","kit":0,"storage":"RT","mc":0,"mck":15,"count":25,"cov":50,"order":40},{"section":"Alinity Bulk Solutions","code":"1R38.01","desc":"Alinity ci-series Sample Cups","kit":0,"storage":"RT","mc":0,"mck":0.5,"count":3,"cov":180,"order":0},{"section":"Alinity Controls","code":"8P86.10","desc":"ALINITY I MULTICHEM IA PLUS","kit":0,"storage":"-20 C","mc":0,"mck":6,"count":32,"cov":160,"order":0},{"section":"Alinity Controls","code":"8P88.10","desc":"ALNTY C M-CHEM S PLUS L1","kit":0,"storage":"-20 C","mc":0,"mck":3,"count":7,"cov":70,"order":6},{"section":"Alinity Controls","code":"8P88.11","desc":"ALNTY C M-CHEM S PLUS L2","kit":0,"storage":"-20 C","mc":0,"mck":3,"count":7,"cov":70,"order":6},{"section":"Alinity Controls","code":"8P88.12","desc":"ALNTY C M-CHEM S PLUS L3","kit":0,"storage":"-20 C","mc":0,"mck":3,"count":7,"cov":70,"order":6},{"section":"Hematology Reagents","code":"1H73.01","desc":"Diluent / Sheath (20L)","kit":0,"storage":"RT","mc":4000,"mck":9,"count":4,"cov":14,"order":25},{"section":"Hematology Reagents","code":"8H52.01","desc":"WBC Lyse (3.8L)","kit":0,"storage":"RT","mc":4000,"mck":5,"count":3,"cov":19,"order":13},{"section":"Hematology Reagents","code":"3H80.02","desc":"HGB Lyse (3.8L)","kit":0,"storage":"RT","mc":4000,"mck":1,"count":2,"cov":52,"order":2},{"section":"Hematology Reagents","code":"9H62.01","desc":"AV CD EMRLD 22 Diluent","kit":0,"storage":"RT","mc":200,"mck":0.4,"count":0,"cov":0,"order":2}];
+
+let DATA=RAW.map((x,i)=>({...x,id:i}));
+let REQS=[
+  {n:'REQ-1042',code:'7P65.30',name:'Alinity i Ferritin 1200',qty:6,sup:'Abbott Diagnostics',pri:'urgent',st:'approved'},
+  {n:'REQ-1041',code:'8P43.20',name:'Alinity c HbA1c 1300',qty:5,sup:'Abbott Diagnostics',pri:'normal',st:'ordered'},
+  {n:'REQ-1039',code:'1H73.01',name:'Diluent / Sheath (20L)',qty:25,sup:'Local Distributor',pri:'urgent',st:'pending'}
+];
+let reqSeq=1043;
+let INBOUND=[
+  {n:'IN-308',code:'6P13.68',name:'Alinity i-series Concentrated Wash Buffer',qty:10,src:'مستودع المستشفى المركزي',loc:'رف حرارة الغرفة',track:'HMC-9920'},
+  {n:'IN-307',code:'8P86.10',name:'ALINITY I MULTICHEM IA PLUS',qty:6,src:'فرع آخر للحبيب',loc:'مجمّد ضبط الجودة (-20°)',track:'—'}
+];
+let ibSeq=309;
+
+/* ============ i18n ============ */
+let LANG='ar';
+const T={
+  pages:{
+    dash:{ar:['لوحة التحكم','نظرة عامة على مخزون كواشف المختبر'],en:['Dashboard','Overview of laboratory reagent inventory']},
+    inv:{ar:['قائمة المخزون','جميع كواشف ومحاليل أجهزة Alinity و Architect'],en:['Inventory','All reagents & solutions for Alinity / Architect']},
+    quick:{ar:['تحديث سريع','سجّل استلام أو صرف العبوات فوراً'],en:['Quick Update','Log received or used kits instantly']},
+    req:{ar:['طلب مواد','إنشاء ومتابعة طلبات التوريد'],en:['Supply Requests','Create and track procurement requests']},
+    inbound:{ar:['الإرسال الخارجي','تسجيل المحاليل والكواشف الواردة من خارج المختبر'],en:['Inbound Shipments','Log solutions & reagents received from outside']},
+    notif:{ar:['التنبيهات','إشعارات المخزون المنخفض والحرج'],en:['Notifications','Low and critical stock alerts']},
+    reports:{ar:['تقارير المدراء','تحليلات الاستهلاك وأمر الشراء المقترح'],en:['Manager Reports','Consumption analytics & suggested purchase order']}
+  }
+};
+function tr(ar,en){return LANG==='ar'?ar:en;}
+
+function setLang(l){
+  LANG=l;
+  document.body.className=l;
+  document.body.dir=l==='ar'?'rtl':'ltr';
+  document.documentElement.lang=l;
+  document.querySelectorAll('[data-ar]').forEach(el=>{
+    el.textContent=el.getAttribute('data-'+l);
+  });
+  document.querySelectorAll('[data-ar-ph]').forEach(el=>{
+    el.placeholder=el.getAttribute('data-'+l+'-ph');
+  });
+  ['lp','tt'].forEach(p=>{
+    const a=document.getElementById(p+'-ar'),e=document.getElementById(p+'-en');
+    if(a){a.classList.toggle('on',l==='ar');e.classList.toggle('on',l==='en');}
+  });
+  // re-render dynamic content
+  if(document.getElementById('app').classList.contains('show')){
+    renderAll(); refreshTitle();
+  }
+}
+let curPage='dash';
+function refreshTitle(){
+  const p=T.pages[curPage][LANG];
+  document.getElementById('page-title').textContent=p[0];
+  document.getElementById('page-sub').textContent=p[1];
+}
+
+/* ============ status logic ============ */
+// Coverage-based: <30d critical, <45d low, else ok
+function statusOf(it){
+  if(it.cov>0 && it.cov<30) return 'crit';
+  if(it.cov>0 && it.cov<45) return 'low';
+  if(it.cov===0 && it.order>0) return 'crit';
+  return 'ok';
+}
+function statusLabel(s){
+  if(s==='crit') return tr('حرج','Critical');
+  if(s==='low') return tr('منخفض','Low Stock');
+  return tr('متوفر','Available');
+}
+function covColor(cov){
+  if(cov>0&&cov<30) return 'var(--red)';
+  if(cov>0&&cov<45) return 'var(--amber)';
+  return 'var(--teal)';
+}
+
+/* ============ login + nav ============ */
+function doLogin(){
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').classList.add('show');
+  renderAll();
+}
+// navigation history
+let navHist=['dash'], navIdx=0;
+const PAGE_ORDER=['dash','inv','quick','req','inbound','notif','reports'];
+function activateNav(page){
+  const idx=PAGE_ORDER.indexOf(page);
+  const items=document.querySelectorAll('.nav-item');
+  items.forEach(n=>n.classList.remove('active'));
+  if(idx>=0&&items[idx]) items[idx].classList.add('active');
+}
+function showPage(page){
+  curPage=page;
+  activateNav(page);
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  const v=document.getElementById('v-'+page);
+  if(v) v.classList.add('active');
+  refreshTitle();
+  updateNavBtns();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function go(page,el){
+  // push onto history (drop any forward entries)
+  if(navHist[navIdx]!==page){
+    navHist=navHist.slice(0,navIdx+1);
+    navHist.push(page);
+    navIdx=navHist.length-1;
+  }
+  showPage(page);
+}
+function navBack(){
+  if(navIdx>0){navIdx--;showPage(navHist[navIdx]);}
+}
+function navFwd(){
+  if(navIdx<navHist.length-1){navIdx++;showPage(navHist[navIdx]);}
+}
+function updateNavBtns(){
+  document.getElementById('nav-back').disabled=navIdx<=0;
+  document.getElementById('nav-fwd').disabled=navIdx>=navHist.length-1;
+}
+
+/* ============ render: dashboard ============ */
+function renderAll(){
+  renderKPI(); renderUrgent(); renderHealth(); renderActivity();
+  renderInv(); fillSelects(); renderReq(); renderNotif(); renderReports();
+  renderInbound(); quSync(); updateNavBtns();
+}
+function renderKPI(){
+  const low=DATA.filter(x=>statusOf(x)==='low').length;
+  const crit=DATA.filter(x=>statusOf(x)==='crit').length;
+  const ord=DATA.reduce((s,x)=>s+Math.max(0,x.order),0);
+  document.getElementById('kpi-total').textContent=DATA.length;
+  document.getElementById('kpi-low').textContent=low;
+  document.getElementById('kpi-crit').textContent=crit;
+  document.getElementById('kpi-order').textContent=Math.round(ord);
+  const ib=document.getElementById('kpi-inbound');
+  if(ib) ib.textContent=INBOUND.length;
+}
+function renderUrgent(){
+  const rows=[...DATA].filter(x=>x.cov>0).sort((a,b)=>a.cov-b.cov).slice(0,6);
+  document.getElementById('urgent-body').innerHTML=rows.map(it=>{
+    const s=statusOf(it);
+    const pct=Math.min(100,(it.cov/90)*100);
+    return `<tr>
+      <td><div class="item-name">${it.desc}</div><div class="code">${it.code}</div></td>
+      <td><span class="qty-pill">${it.count}</span></td>
+      <td><span class="cov-bar"><i style="width:${pct}%;background:${covColor(it.cov)}"></i></span>
+          <span class="num" style="font-size:.76rem;margin-inline-start:6px;color:var(--mist)">${it.cov}${tr('ي','d')}</span></td>
+      <td><span class="badge b-${s}">${statusLabel(s)}</span></td>
+    </tr>`;
+  }).join('');
+}
+function renderHealth(){
+  const tot=DATA.length;
+  const ok=DATA.filter(x=>statusOf(x)==='ok').length;
+  const low=DATA.filter(x=>statusOf(x)==='low').length;
+  const crit=DATA.filter(x=>statusOf(x)==='crit').length;
+  const seg=[
+    [tr('متوفر','Available'),ok,'var(--teal)'],
+    [tr('منخفض','Low Stock'),low,'var(--amber)'],
+    [tr('حرج','Critical'),crit,'var(--red)']
+  ];
+  document.getElementById('health-bars').innerHTML=seg.map(([lbl,n,c])=>`
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:6px">
+        <span style="font-weight:500">${lbl}</span>
+        <span class="num" style="color:var(--mist);font-weight:600">${n} / ${tot}</span>
+      </div>
+      <div style="height:9px;background:#eef2f6;border-radius:20px;overflow:hidden">
+        <div style="height:100%;width:${(n/tot*100)}%;background:${c};border-radius:20px;transition:.4s"></div>
+      </div>
+    </div>`).join('');
+}
+function renderActivity(){
+  const acts=[
+    ['n-info','add',tr('تم استلام 6 عبوات Ferritin','6 Ferritin kits received'),tr('قبل ساعة','1h ago')],
+    ['n-warn','warn',tr('تنبيه: Troponin-I تغطية 24 يوم','Alert: Troponin-I — 24 days left'),tr('قبل 3 ساعات','3h ago')],
+    ['n-info','req',tr('طلب جديد REQ-1042 بانتظار الاعتماد','New request REQ-1042 awaiting approval'),tr('أمس','Yesterday')]
+  ];
+  const ic={add:'<path d="M12 5v14M5 12h14"/>',warn:'<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',req:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M9 12h6M9 16h6"/>'};
+  document.getElementById('activity-feed').innerHTML=acts.map(([cl,k,txt,t])=>`
+    <div class="notif ${cl}">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ic[k]}</svg></div>
+      <div class="ntxt"><div class="ntitle" style="font-size:.83rem">${txt}</div></div>
+      <div class="ntime">${t}</div>
+    </div>`).join('');
+}
+
+/* ============ render: inventory ============ */
+let invFilter='all';
+function setFilter(el){
+  document.querySelectorAll('[data-f]').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  invFilter=el.getAttribute('data-f');
+  renderInv();
+}
+function renderInv(){
+  const q=(document.getElementById('inv-search').value||'').toLowerCase();
+  let rows=DATA.filter(it=>{
+    const s=statusOf(it);
+    if(invFilter!=='all'&&s!==invFilter) return false;
+    if(q&&!(it.desc.toLowerCase().includes(q)||it.code.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  const body=document.getElementById('inv-body');
+  if(!rows.length){
+    body.innerHTML=`<tr><td colspan="9" class="empty">${tr('لا توجد أصناف مطابقة','No matching items')}</td></tr>`;
+  }else{
+    body.innerHTML=rows.map(it=>{
+      const s=statusOf(it);
+      const pct=Math.min(100,it.cov>0?(it.cov/90)*100:2);
+      const disabled=it.count<=0?'disabled':'';
+      return `<tr>
+        <td><span class="code">${it.code}</span></td>
+        <td><div class="item-name">${it.desc}</div>
+            <div style="font-size:.72rem;color:var(--mist)">${it.section}</div></td>
+        <td><span style="font-size:.78rem;color:var(--slate)">${it.storage}</span></td>
+        <td><span class="qty-pill">${it.count}</span></td>
+        <td><span class="num" style="font-size:.8rem;color:var(--slate)">${it.mck}</span></td>
+        <td><span class="cov-bar"><i style="width:${pct}%;background:${covColor(it.cov)}"></i></span>
+            <span class="num" style="font-size:.74rem;margin-inline-start:6px;color:var(--mist)">${it.cov}${tr('ي','d')}</span></td>
+        <td><span class="num" style="font-weight:600;color:${it.order>0?'var(--red)':'var(--mist)'}">${it.order>0?'+'+it.order:'—'}</span></td>
+        <td><span class="badge b-${s}">${statusLabel(s)}</span></td>
+        <td><button class="btn-use" ${disabled} onclick="useNow(${it.id})">${tr('استخدم الآن','Use Now')}</button></td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('inv-count').textContent=
+    tr(`عرض ${rows.length} من ${DATA.length} صنف`,`Showing ${rows.length} of ${DATA.length} items`);
+}
+
+/* ============ selects ============ */
+function fillSelects(){
+  const opts=DATA.map(it=>`<option value="${it.id}">${it.code} — ${it.desc}</option>`).join('');
+  const qu=document.getElementById('qu-item'), rq=document.getElementById('rq-item'),
+        ib=document.getElementById('ib-item');
+  const qv=qu.value, rv=rq.value, iv=ib?ib.value:'';
+  qu.innerHTML=opts; rq.innerHTML=opts; if(ib) ib.innerHTML=opts;
+  if(qv) qu.value=qv; if(rv) rq.value=rv; if(iv&&ib) ib.value=iv;
+}
+
+/* ============ quick update ============ */
+let quModeV='add';
+function quMode(m){
+  quModeV=m;
+  document.getElementById('qu-add').classList.toggle('on',m==='add');
+  document.getElementById('qu-rem').classList.toggle('on',m==='rem');
+  document.getElementById('qu-chlbl').textContent=m==='add'?tr('المضاف','Added'):tr('المصروف','Used');
+  quSync();
+}
+function quSync(){
+  const it=DATA[+document.getElementById('qu-item').value];
+  if(!it) return;
+  const qty=Math.max(0,+document.getElementById('qu-qty').value||0);
+  const delta=quModeV==='add'?qty:-qty;
+  const newq=Math.max(0,it.count+delta);
+  document.getElementById('qu-name').textContent=it.desc;
+  document.getElementById('qu-code').textContent=it.code+'  ·  '+it.section;
+  document.getElementById('qu-prev').textContent=it.count;
+  const ch=document.getElementById('qu-change');
+  ch.textContent=(delta>=0?'+':'')+delta;
+  ch.className='rv '+(delta>=0?'add':'');
+  ch.style.color=delta>=0?'var(--green)':'var(--red)';
+  document.getElementById('qu-newv').textContent=newq;
+  // projected coverage
+  const perKit=it.count>0?it.cov/it.count:30;
+  const newCov=Math.round(newq*perKit);
+  document.getElementById('qu-covdays').textContent=newCov+tr(' يوم',' days');
+  const bar=document.getElementById('qu-covbar');
+  bar.style.width=Math.min(100,(newCov/90)*100)+'%';
+  bar.style.background=covColor(newCov);
+}
+['qu-qty'].forEach(id=>document.getElementById(id).addEventListener('input',quSync));
+function quSave(){
+  const it=DATA[+document.getElementById('qu-item').value];
+  const qty=Math.max(0,+document.getElementById('qu-qty').value||0);
+  const delta=quModeV==='add'?qty:-qty;
+  const perKit=it.count>0?it.cov/it.count:30;
+  it.count=Math.max(0,it.count+delta);
+  it.cov=Math.round(it.count*perKit);
+  toast(tr(`تم تحديث ${it.code} بنجاح`,`${it.code} updated successfully`));
+  renderKPI(); renderUrgent(); renderHealth(); renderInv(); renderNotif(); quSync();
+}
+
+/* ============ requests ============ */
+function addReq(){
+  const it=DATA[+document.getElementById('rq-item').value];
+  const qty=+document.getElementById('rq-qty').value||1;
+  const sup=document.getElementById('rq-sup').value;
+  const pri=document.getElementById('rq-pri').selectedIndex===1?'urgent':'normal';
+  REQS.unshift({n:'REQ-'+(reqSeq++),code:it.code,name:it.desc,qty,sup,pri,st:'pending'});
+  renderReq();
+  toast(tr('تم إنشاء الطلب بنجاح','Request created successfully'));
+  go('req',document.querySelectorAll('.nav-item')[3]);
+}
+function advanceReq(i){
+  const order=['pending','approved','ordered'];
+  const cur=REQS[i].st, idx=order.indexOf(cur);
+  if(idx<order.length-1){REQS[i].st=order[idx+1];renderReq();
+    toast(tr('تم تحديث حالة الطلب','Request status updated'));}
+}
+function renderReq(){
+  const stTxt={pending:tr('بانتظار الاعتماد','Pending'),approved:tr('معتمد','Approved'),ordered:tr('تم الطلب','Ordered')};
+  const priTxt={normal:tr('عادية','Normal'),urgent:tr('عاجلة','Urgent')};
+  document.getElementById('req-body').innerHTML=REQS.map((r,i)=>`
+    <tr>
+      <td><span class="code" style="font-weight:600;color:var(--ink)">${r.n}</span></td>
+      <td><div class="item-name">${r.name}</div><div class="code">${r.code}</div></td>
+      <td><span class="qty-pill">${r.qty}</span></td>
+      <td style="font-size:.8rem;color:var(--slate)">${r.sup}</td>
+      <td><span style="font-size:.78rem;font-weight:600;color:${r.pri==='urgent'?'var(--red)':'var(--mist)'}">${priTxt[r.pri]}</span></td>
+      <td><span class="badge st-${r.st}">${stTxt[r.st]}</span></td>
+      <td>${r.st!=='ordered'
+        ? `<button class="chip" style="padding:5px 11px;font-size:.74rem" onclick="advanceReq(${i})">${r.st==='pending'?tr('اعتماد','Approve'):tr('تأكيد الطلب','Place Order')}</button>`
+        : `<span style="font-size:.74rem;color:var(--mist)">${tr('مكتمل','Done')}</span>`}</td>
+    </tr>`).join('');
+  const p=REQS.filter(r=>r.st==='pending').length;
+  document.getElementById('req-summary').textContent=
+    tr(`${REQS.length} طلب · ${p} بانتظار الاعتماد`,`${REQS.length} requests · ${p} pending`);
+}
+
+/* ============ notifications ============ */
+function renderNotif(){
+  const crit=DATA.filter(x=>statusOf(x)==='crit');
+  const low=DATA.filter(x=>statusOf(x)==='low');
+  const list=[];
+  crit.slice(0,5).forEach(it=>list.push(['n-crit','crit',
+    tr(`${it.desc} في مستوى حرج`,`${it.desc} at critical level`),
+    tr(`التغطية ${it.cov} يوم فقط — يلزم طلب ${it.order} عبوة`,`Only ${it.cov} days coverage — order ${it.order} kits`)]));
+  low.slice(0,4).forEach(it=>list.push(['n-warn','warn',
+    tr(`${it.desc} مخزون منخفض`,`${it.desc} running low`),
+    tr(`التغطية ${it.cov} يوم — يُنصح بالطلب قريباً`,`${it.cov} days coverage — order soon`)]));
+  list.push(['n-info','info',
+    tr('تقرير الطلبية الشهري جاهز','Monthly order report ready'),
+    tr('مراجعة طلبية الثلاثة أشهر القادمة','Review the upcoming 3-month order')]);
+
+  const ic={crit:'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+            warn:'<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+            info:'<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>'};
+  document.getElementById('notif-list').innerHTML=list.map(([cl,k,ti,de])=>`
+    <div class="notif ${cl}">
+      <div class="nico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ic[k]}</svg></div>
+      <div class="ntxt"><div class="ntitle">${ti}</div><div class="ndesc">${de}</div></div>
+      <div class="ntime">${tr('الآن','now')}</div>
+    </div>`).join('') || `<div class="empty">${tr('لا توجد تنبيهات','No alerts')}</div>`;
+  // sidebar badge
+  const badge=document.querySelector('.nav-badge');
+  if(badge) badge.textContent=crit.length+low.length;
+}
+
+/* ============ reports ============ */
+const KIT_PRICE=4200; // SAR — متوسط سعر تقديري للعبوة (نموذج تجريبي)
+function renderReports(){
+  const covItems=DATA.filter(x=>x.cov>0);
+  const avgCov=Math.round(covItems.reduce((s,x)=>s+x.cov,0)/covItems.length);
+  const totKits=Math.round(DATA.reduce((s,x)=>s+Math.max(0,x.order),0));
+  const risk=DATA.filter(x=>statusOf(x)!=='ok').length;
+  document.getElementById('rp-cov').textContent=avgCov;
+  document.getElementById('rp-kits').textContent=totKits;
+  document.getElementById('rp-cost').textContent=(totKits*KIT_PRICE/1000).toFixed(0)+'K';
+  document.getElementById('rp-risk').textContent=risk;
+
+  // consumption bar chart - top 8 by mck
+  const top=[...DATA].sort((a,b)=>b.mck-a.mck).slice(0,8);
+  const maxC=Math.max(...top.map(x=>x.mck));
+  document.getElementById('rp-consume').innerHTML=top.map(it=>`
+    <div style="margin-bottom:13px">
+      <div style="display:flex;justify-content:space-between;font-size:.79rem;margin-bottom:5px">
+        <span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%">${it.desc}</span>
+        <span class="num" style="color:var(--slate);font-weight:600">${it.mck}</span>
+      </div>
+      <div style="height:8px;background:#eef2f6;border-radius:20px;overflow:hidden">
+        <div style="height:100%;width:${(it.mck/maxC*100)}%;background:linear-gradient(90deg,var(--teal),var(--teal-deep));border-radius:20px"></div>
+      </div>
+    </div>`).join('');
+
+  // order by category
+  const cats={};
+  DATA.forEach(x=>{cats[x.section]=(cats[x.section]||0)+Math.max(0,x.order);});
+  const catArr=Object.entries(cats).filter(c=>c[1]>0).sort((a,b)=>b[1]-a[1]);
+  const catTot=catArr.reduce((s,c)=>s+c[1],0);
+  const palette=['var(--teal)','var(--amber)','var(--slate)','var(--red)'];
+  document.getElementById('rp-category').innerHTML=`
+    <div style="display:flex;height:14px;border-radius:20px;overflow:hidden;margin-bottom:16px">
+      ${catArr.map((c,i)=>`<div style="width:${c[1]/catTot*100}%;background:${palette[i%4]}"></div>`).join('')}
+    </div>
+    ${catArr.map((c,i)=>`
+      <div style="display:flex;align-items:center;gap:9px;font-size:.8rem;margin-bottom:9px">
+        <span style="width:11px;height:11px;border-radius:3px;background:${palette[i%4]};flex:none"></span>
+        <span style="flex:1">${c[0]}</span>
+        <span class="num" style="font-weight:600;color:var(--slate)">${Math.round(c[1])} ${tr('عبوة','kits')}</span>
+      </div>`).join('')}`;
+
+  // executive summary
+  const crit=DATA.filter(x=>statusOf(x)==='crit').length;
+  document.getElementById('rp-summary').innerHTML=`
+    <p style="font-size:.83rem;line-height:1.85;color:var(--slate)">
+    ${tr(
+      `يحتاج المختبر إلى طلب <b>${totKits} عبوة</b> لتغطية الأشهر الثلاثة القادمة بتكلفة تقديرية <b>${(totKits*KIT_PRICE).toLocaleString('en-US')} ر.س</b>. يوجد حالياً <b>${crit} صنف</b> في مستوى حرج يتطلب طلباً فورياً، و<b>${risk} صنف</b> إجمالاً تحت حد الأمان. متوسط التغطية الحالي <b>${avgCov} يوم</b>.`,
+      `The lab needs to order <b>${totKits} kits</b> to cover the next three months at an estimated cost of <b>SAR ${(totKits*KIT_PRICE).toLocaleString('en-US')}</b>. There are currently <b>${crit} items</b> at critical level needing immediate ordering, and <b>${risk} items</b> total below the safety threshold. Current average coverage is <b>${avgCov} days</b>.`
+    )}
+    </p>`;
+
+  // suggested PO table
+  const po=[...DATA].filter(x=>x.order>0).sort((a,b)=>a.cov-b.cov).slice(0,12);
+  document.getElementById('rp-po').innerHTML=po.map(it=>{
+    const s=statusOf(it);
+    const pri=s==='crit'?tr('عاجلة','Urgent'):s==='low'?tr('قريباً','Soon'):tr('عادية','Normal');
+    const pc=s==='crit'?'var(--red)':s==='low'?'var(--amber)':'var(--mist)';
+    return `<tr>
+      <td><span class="code">${it.code}</span></td>
+      <td><div class="item-name">${it.desc}</div></td>
+      <td><span class="num" style="font-size:.8rem;color:${covColor(it.cov)};font-weight:600">${it.cov} ${tr('يوم','d')}</span></td>
+      <td><span class="qty-pill">${it.order}</span></td>
+      <td><span style="font-size:.78rem;font-weight:600;color:${pc}">${pri}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============ quick update: find by code ============ */
+function quFindByCode(){
+  const c=(document.getElementById('qu-codein').value||'').trim().toLowerCase();
+  if(!c) return;
+  const it=DATA.find(x=>x.code.toLowerCase()===c);
+  if(it){
+    document.getElementById('qu-item').value=it.id;
+    quSync();
+  }
+}
+
+/* ============ use now (modal) ============ */
+let useId=null;
+function useNow(id){
+  useId=id;
+  const it=DATA[id];
+  document.getElementById('use-name').textContent=it.desc;
+  document.getElementById('use-code').textContent=it.code+'  ·  '+it.section;
+  document.getElementById('use-codein').value=it.code;
+  document.getElementById('use-qty').value=1;
+  document.getElementById('use-modal').classList.add('show');
+  useSync();
+}
+function useSync(){
+  if(useId===null) return;
+  const it=DATA[useId];
+  let q=Math.max(1,parseInt(document.getElementById('use-qty').value)||1);
+  const after=it.count-q;
+  document.getElementById('use-cur').textContent=it.count;
+  document.getElementById('use-after').textContent=Math.max(0,after);
+  const warn=document.getElementById('use-warn');
+  const btn=document.getElementById('use-confirm');
+  if(q>it.count){
+    warn.style.display='block';
+    warn.textContent=tr('الكمية المطلوبة أكبر من المتوفر','Requested quantity exceeds stock');
+    btn.disabled=true; btn.style.opacity=.5;
+  }else{
+    warn.style.display='none';
+    btn.disabled=false; btn.style.opacity=1;
+  }
+}
+function closeUse(){
+  document.getElementById('use-modal').classList.remove('show');
+  useId=null;
+}
+function confirmUse(){
+  if(useId===null) return;
+  const it=DATA[useId];
+  let q=Math.max(1,parseInt(document.getElementById('use-qty').value)||1);
+  if(q>it.count) return;
+  const perKit=it.count>0?it.cov/it.count:30;
+  it.count-=q;
+  it.cov=Math.round(it.count*perKit);
+  closeUse();
+  renderKPI(); renderUrgent(); renderHealth(); renderInv(); renderNotif(); renderReports();
+  toast(tr(`تم صرف ${q} عبوة من ${it.code}`,`${q} kit(s) of ${it.code} used`));
+}
+document.getElementById('use-qty').addEventListener('input',useSync);
+
+/* ============ barcode scanner ============ */
+let scanTarget=null, camStream=null;
+function openScanner(target){
+  scanTarget=target;
+  document.getElementById('scan-manual').value='';
+  document.getElementById('scan-modal').classList.add('show');
+  startCamera();
+}
+function startCamera(){
+  const hint=document.getElementById('cam-hint');
+  const video=document.getElementById('cam-video');
+  const frame=document.getElementById('scan-frame');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    hint.textContent=tr('الكاميرا غير مدعومة — استخدم الإدخال اليدوي بالأسفل','Camera not supported — use manual entry below');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})
+    .then(stream=>{
+      camStream=stream;
+      video.srcObject=stream;
+      frame.style.display='block';
+      hint.textContent=tr('وجّه الكاميرا نحو الباركود ثم أدخل الرمز بالأسفل','Point camera at barcode, then enter the code below');
+    })
+    .catch(err=>{
+      frame.style.display='none';
+      if(location.protocol==='file:'){
+        hint.textContent=tr('الكاميرا تعمل فقط عند نشر الموقع على رابط (https) — استخدم الإدخال اليدوي','Camera works only on a published https link — use manual entry');
+      }else if(err&&err.name==='NotAllowedError'){
+        hint.textContent=tr('لم يُسمح باستخدام الكاميرا — استخدم الإدخال اليدوي بالأسفل','Camera permission denied — use manual entry below');
+      }else{
+        hint.textContent=tr('تعذّر تشغيل الكاميرا — استخدم الإدخال اليدوي بالأسفل','Could not start camera — use manual entry below');
+      }
+    });
+}
+function stopCamera(){
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  const v=document.getElementById('cam-video');
+  if(v) v.srcObject=null;
+}
+function closeScanner(){
+  stopCamera();
+  document.getElementById('scan-modal').classList.remove('show');
+}
+function applyScan(){
+  const code=(document.getElementById('scan-manual').value||'').trim();
+  if(!code){
+    toast(tr('أدخل رمز الصنف','Enter an item code'));
+    return;
+  }
+  const it=DATA.find(x=>x.code.toLowerCase()===code.toLowerCase());
+  if(!it){
+    toast(tr('لم يُعثر على صنف بهذا الرمز','No item found for this code'));
+    return;
+  }
+  if(scanTarget==='qu'){
+    document.getElementById('qu-item').value=it.id;
+    document.getElementById('qu-codein').value=it.code;
+    quSync();
+  }else if(scanTarget==='ib'){
+    document.getElementById('ib-item').value=it.id;
+  }
+  closeScanner();
+  toast(tr(`تم تحديد ${it.code}`,`${it.code} selected`));
+}
+
+/* ============ inbound shipments ============ */
+function addInbound(){
+  const it=DATA[+document.getElementById('ib-item').value];
+  const qty=Math.max(1,parseInt(document.getElementById('ib-qty').value)||1);
+  const src=document.getElementById('ib-src').value;
+  const loc=document.getElementById('ib-loc').value;
+  const track=(document.getElementById('ib-track').value||'').trim()||'—';
+  INBOUND.unshift({n:'IN-'+(ibSeq++),code:it.code,name:it.desc,qty,src,loc,track});
+  // add to stock
+  const perKit=it.count>0?it.cov/it.count:30;
+  it.count+=qty;
+  it.cov=Math.round(it.count*perKit);
+  document.getElementById('ib-track').value='';
+  renderInbound(); renderKPI(); renderUrgent(); renderHealth(); renderInv(); renderNotif(); renderReports();
+  toast(tr(`تم تسجيل إرسالية ${it.code} وإضافتها للمخزون`,`${it.code} shipment logged and added to stock`));
+}
+function renderInbound(){
+  const body=document.getElementById('ib-body');
+  if(!body) return;
+  if(!INBOUND.length){
+    body.innerHTML=`<tr><td colspan="6" class="empty">${tr('لا توجد إرساليات','No shipments')}</td></tr>`;
+  }else{
+    body.innerHTML=INBOUND.map(r=>`
+      <tr>
+        <td><span class="code" style="font-weight:600;color:var(--ink)">${r.n}</span></td>
+        <td><div class="item-name">${r.name}</div><div class="code">${r.code}</div></td>
+        <td><span class="qty-pill">+${r.qty}</span></td>
+        <td style="font-size:.8rem;color:var(--slate)">${r.src}</td>
+        <td style="font-size:.8rem;color:var(--slate)">${r.loc}</td>
+        <td><span class="code">${r.track}</span></td>
+      </tr>`).join('');
+  }
+  const sum=document.getElementById('ib-summary');
+  if(sum) sum.textContent=tr(`${INBOUND.length} إرسالية مسجّلة`,`${INBOUND.length} shipments logged`);
+}
+
+/* ============ toast ============ */
+let toastT;
+function toast(msg){
+  document.getElementById('toast-msg').textContent=msg;
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+/* init */
+setLang('ar');
+document.getElementById('p').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+// close modals on backdrop click
+document.getElementById('use-modal').addEventListener('click',e=>{if(e.target.id==='use-modal')closeUse();});
+document.getElementById('scan-modal').addEventListener('click',e=>{if(e.target.id==='scan-modal')closeScanner();});
+</script>
+</body>
+</html>
